@@ -22,12 +22,13 @@
   lg = log --graph --topo-order --pretty='%C(auto)%h %G?%d %s %Cgreen(%ar)%Creset %Cblue%an' -10
   ls = ls-files
   mc = merge --continue
-  pending = "!f() { local r=$1; shift; git diff $(git merge-base HEAD $r) $@; }; f"
   rc = rebase --continue
   root = rev-parse --show-toplevel
   s = status --short
+  # git since <ref> = Changes since we branched off from <ref>.
+  since = "!f() { local r=${1:?usage: git since <ref> [path...]}; shift; cd \"${GIT_PREFIX:-.}\" && git diff $(git merge-base HEAD $r) \"$@\"; }; f"
   # fixup <ancestor>
-  fixup = rebase --interactive --autosquash --update-refs
+  fixup = rebase --interactive --update-refs
   exec = "!exec "
   # count-lines <email>
   count-lines = "! git log --author=\"$1\" --pretty=tformat: --numstat | awk '{ add += $1; subs += $2; loc += $1 - $2 } END { printf \"added lines: %s, removed lines: %s, total lines: %s\\n\", add, subs, loc }' #"

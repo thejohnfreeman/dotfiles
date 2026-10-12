@@ -4,3 +4,5 @@
   signingkey = B2AA4D29C21E79C4
 [commit]
   gpgsign = true
+[tag]
+  gpgsign = true

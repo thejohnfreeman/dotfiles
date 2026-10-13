@@ -13,51 +13,96 @@ let g:vim_json_warnings = 0
 " https://github.com/sheerun/blog/blob/master/_posts/2014-03-21-how-to-boost-your-vim-productivity.markdown
 let mapleader=' '
 
+" g:plugs is reserved by vim-plug.
+let s:plugins = get(g:, 'plugins', [])
+
+if has('nvim')
+  " gc to un/comment target or selection. gcc to un/comment line.
+  " Neovim has the mappings built-in since 0.10.
+  if !has('nvim-0.10')
+    call add(s:plugins, ['tpope/vim-commentary'])
+  endif
+  " Lightweight, orthogonal status line.
+  call add(s:plugins, ['nvim-lualine/lualine.nvim'])
+  " Fuzzy search everywhere.
+  call add(s:plugins, ['nvim-lua/plenary.nvim'])
+  call add(s:plugins, ['nvim-telescope/telescope.nvim'])
+  nnoremap <Leader>f :Telescope find_files<Enter>
+  nnoremap <Leader>/ :Telescope live_grep<Enter>
+  nnoremap <Leader>t :Telescope lsp_document_symbols<Enter>
+  nnoremap <Leader>b :Telescope buffers<Enter>
+  " Color-code matching delimiters.
+  call add(s:plugins, ['HiPhish/rainbow-delimiters.nvim'])
+  " A better file explorer.
+  call add(s:plugins, ['stevearc/oil.nvim'])
+else
+  " Separate calls because we cannot easily stretch a list across multiple lines.
+  " Better default settings for Vim. Already default in NeoVim.
+  call add(s:plugins, ['tpope/vim-sensible'])
+  " [q / ]q = prev / next quickfix.
+  call add(s:plugins, ['tpope/vim-unimpaired'])
+  " Vim ships an optional `comment` package since 9.1.
+  if empty(globpath(&packpath, 'pack/*/opt/comment'))
+    call add(s:plugins, ['tpope/vim-commentary'])
+  else
+    packadd! comment
+  endif
+  " Lightweight, orthogonal status line.
+  call add(s:plugins, ['itchyny/lightline.vim'])
+  " Fuzzy search everywhere.
+  call add(s:plugins, ['junegunn/fzf'])
+  call add(s:plugins, ['junegunn/fzf.vim'])
+  nnoremap <Leader>f :Files<Enter>
+  nnoremap <Leader>/ :Rg<Enter>
+  nnoremap <Leader>t :Vista finder<Enter>
+  nnoremap <Leader>b :Buffers<Enter>
+  " Color-code matching delimiters.
+  call add(s:plugins, ['luochen1990/rainbow'])
+  let g:rainbow_active = 1
+  " A better file explorer.
+  call add(s:plugins, ['tpope/vim-vinegar'])
+endif
+
+" Expand and shrink visual selections.
+" Neovim 0.12 has built-in an / in (outer / inner syntax node).
+if !has('nvim-0.12')
+  call add(s:plugins, ['terryma/vim-expand-region'])
+  xmap an <Plug>(expand_region_expand)
+  xmap in <Plug>(expand_region_shrink)
+endif
+
+" Vim and NeoVim have different default plugin folders:
+" split(&runtimepath, ',')[0] . '/plugged' = '~/.vim/plug/plugged' and
+" stdpath('data') . '/plugged' = '~/.local/share/nvim/plugged', respectively.
+" Plugins can coexist in the same folder,
+" and Vim will just load the ones it knows about,
+" but they must all be registered
+" between one pair of calls to plug#begin() and plug#end().
+" That call must happen in .vimrc, which means
+" NeoVim must pass its additions as a global variable.
 set runtimepath^=~/.vim/plug
-silent! if plug#begin()
-  " Better default settings for Vim.
-  Plug 'tpope/vim-sensible'
+silent! if plug#begin('~/.vim/plugged')
+  for s:plugin in s:plugins
+    call call('plug#', s:plugin)
+  endfor
   " Make '.' work for plugins.
   Plug 'tpope/vim-repeat'
-  " [q / ]q = prev / next quickfix.
-  Plug 'tpope/vim-unimpaired'
   " Text objects for parameters/arguments.
   " Plug 'wellle/targets.vim'
   " ALL the color schemes!
-  Plug 'flazz/vim-colorschemes'
-  " Color-code matching delimiters.
-  Plug 'HiPhish/rainbow-delimiters.nvim'
-  " ALL the languages!
-  Plug 'neovim/nvim-lspconfig'
-  Plug 'nvim-treesitter/nvim-treesitter', {'do': ':TSUpdate'}
-  " Dim inactive code.
-  " Plug 'folke/twilight.nvim'
-  " Fuzzy search everywhere.
-  Plug 'nvim-lua/plenary.nvim'
-  Plug 'nvim-telescope/telescope.nvim'
+  Plug 'tinted-theming/tinted-vim'
   " Remind me of register contents when I press `"`.
   Plug 'junegunn/vim-peekaboo'
   " Remind me of mark targets when I press ```.
-  " Plug 'Yilin-Yang/vim-markbar'
-  " Expanding visual selection.
-  Plug 'terryma/vim-expand-region'
+  Plug 'Yilin-Yang/vim-markbar'
   " Context-sensitive absolute and relative line numbering.
   Plug 'jeffkreeftmeijer/vim-numbertoggle'
   " Seamless C-h/j/k/l between vim windows and tmux panes.
   Plug 'christoomey/vim-tmux-navigator'
-  " gc to un/comment target or selection; gcc to un/comment line.
-  Plug 'tpope/vim-commentary'
   " Case-preserving substitution.
   Plug 'tpope/vim-abolish'
   " yank-then-surround-with ('ys'), change ('cs'), or delete ('ds') delimiters.
   Plug 'tpope/vim-surround'
-  " Lightweight, orthogonal status line.
-  Plug 'itchyny/lightline.vim'
-  " Almost a GUI for Git.
-  Plug 'jreybert/vimagit'
-  " A better file explorer.
-  " Plug 'tpope/vim-vinegar'
-  Plug 'stevearc/oil.nvim'
   " Use tmux as a REPL.
   Plug 'jpalardy/vim-slime'
   " Mark diff in the gutter.
@@ -69,12 +114,18 @@ silent! if plug#begin()
   call plug#end()
 endif
 
-" DONE: typescript-vim vs yats.vim vs LanguageClient-neovim vs deoplete.nvim
-" DONE: vim-gitgutter + terminus OR vim-signify (mark diff in gutter)
-"       vim-gitgutter is generally regarded as slow.
-" DONE: nathanaelkane/vim-indent-guides
-"       1. Doesn't cross blank lines.
-"       2. Doesn't play well with `cursorline`.
+" Execute vim-sensible now, instead of after .vimrc.
+runtime! plugin/sensible.vim
+
+" Discarded plugins.
+" 2025-01-21 | nathanaelkane/vim-indent-guides
+"              1. Doesn't cross blank lines.
+"              2. Doesn't play well with `cursorline`.
+" 2025-01-21 | airblade/vim-gitgutter
+"              Generally regarded as slow.
+" 2026-10-12 | flazz/vim-colorschemes
+"              Abandoned in September 2021.
+
 " TODO: vim-stay (preserve buffer state)
 " TODO: majutsushi/tagbar OR liuchengxu/vista.vim
 " TODO: kana/vim-textobj-user ("argument" text objects?)
@@ -82,7 +133,6 @@ endif
 " TODO: xolox/vim-session
 " TODO: rbong/flog
 " TODO: vim-autoformat/vim-autoformat
-" TOOD: kana/vim-submode for Magit bindings
 
 
 " Be quiet.
@@ -92,21 +142,15 @@ set visualbell
 " Mappings
 " ========
 
-" Fuzzy searches.
-nnoremap <Leader>f :Telescope find_files<Enter>
-nnoremap <Leader>/ :Telescope live_grep<Enter>
-nnoremap <Leader>t :Telescope lsp_document_symbols<Enter>
-nnoremap <Leader>b :Telescope buffers<Enter>
-nnoremap <Leader>c <Plug>SlimeMotionSend
-nnoremap <Leader>g :Magit<Enter>
+nmap <Leader>c <Plug>SlimeMotionSend
 " Make a Markdown link.
 vnoremap <Leader>l c[<C-R>"]()<Esc>
 " Make inline code in Markdown.
 vnoremap <Leader>` c`<C-R>"`<Esc>
-nnoremap <Leader>` ysiw`
+nmap <Leader>` ysiw`
 " Make bold text in Markdown.
 vnoremap <Leader>8 c**<C-R>"**<Esc>
-nnoremap <Leader>8 ysiw*l.
+nmap <Leader>8 ysiw*l.
 " Save.
 nnoremap <Leader>w :w<Enter>
 nnoremap <Leader>n :wn<Enter>
@@ -136,8 +180,8 @@ nnoremap <silent> <Left> <C-O>
 inoremap <silent> <C-C><C-C> <C-O>:SlimeSend<Enter>
 
 " Expand and shrink visual selections.
-vmap v <Plug>(expand_region_expand)
-vmap V <Plug>(expand_region_shrink)
+xmap v an
+xmap V in
 
 " Make Y behave as expected.
 nnoremap Y y$
@@ -213,6 +257,9 @@ xnoremap <expr> P PasteButPreserve()
 " For performance.
 set lazyredraw
 
+" Keep one line visible above and below the cursor.
+set scrolloff=1
+
 " We show the mode in the status line instead of the command line.
 set noshowmode
 
@@ -221,15 +268,13 @@ set cursorline
 " Highlight the linebreak column.
 set colorcolumn=+1
 
-" Use relative numbers for every line except mine.
+" Show relative numbers for every line except mine.
 set relativenumber
 set number
 
 " Subtly highlight some invisible characters.
 set list
 set listchars-=trail:-
-highlight NonText guifg=#4a4a59
-highlight SpecialKey guifg=#4a4a59
 
 " Show trailing whitespace only when not in insert mode.
 augroup trailing
@@ -238,8 +283,21 @@ augroup trailing
   autocmd InsertLeave * :set listchars+=trail:⌴
 augroup END
 
+" Show when a line continues past the left or right edge of the window.
+set listchars+=extends:>
+set listchars+=precedes:<
+
 let g:signify_vcs_list = ['git']
 
+" Show changed lines as a yellow tilde.
+let g:signify_sign_change = '~'
+augroup colors
+  autocmd!
+  autocmd ColorScheme *
+        \ highlight SignifySignChange guifg=#f0c674 ctermfg=3 |
+        \ highlight NonText guifg=#4a4a59 |
+        \ highlight SpecialKey guifg=#4a4a59
+augroup END
 
 " Formatting
 " ==========
@@ -268,8 +326,11 @@ set foldlevel=8
 
 " Make vim-commentary use C++-style comments instead of C-style comments.
 " https://github.com/tpope/vim-commentary/issues/15#issuecomment-23127749
-autocmd FileType c,cpp,cs,java setlocal commentstring=//\ %s shiftwidth=4 tabstop=4
-autocmd FileType bzl setlocal shiftwidth=4 tabstop=4
+augroup filetypes
+  autocmd!
+  autocmd FileType c,cpp,cs,java setlocal commentstring=//\ %s shiftwidth=4 tabstop=4
+  autocmd FileType bzl setlocal shiftwidth=4 tabstop=4
+augroup END
 
 
 " Search
@@ -277,16 +338,8 @@ autocmd FileType bzl setlocal shiftwidth=4 tabstop=4
 
 set hlsearch
 set incsearch
-" Make incremental search case-sensitive by default.
+" Make incremental search case-insensitive by default.
 nnoremap / /\c
-
-" Do not use --vimgrep. It creates an entry for every match on a line which
-" makes :cdo do the wrong thing.
-if executable('rg')
-  let g:ackprg = 'rg'
-elseif executable('ag')
-  let g:ackprg = 'ag'
-endif
 
 
 " Sessions & Windows
@@ -306,7 +359,10 @@ set splitright
 set splitbelow
 
 " Resize splits when window resized.
-autocmd VimResized * :wincmd =
+augroup splits
+  autocmd!
+  autocmd VimResized * :wincmd =
+augroup END
 
 " Return to where we left the file (unless it is a Git commit message).
 augroup cursor
@@ -369,14 +425,15 @@ if &term =~ '256color'
   " http://snk.tuxfamily.org/log/vim-256color-bce.html
   set t_ut=
 endif
+silent! set termguicolors
 set background=dark
 try
-  colorscheme Tomorrow-Night
+  colorscheme base16-tomorrow-night
 catch
 endtry
 
 let g:lightline = {
-  \ 'colorscheme': 'seoul256',
+  \ 'colorscheme': 'Tomorrow_Night',
   \ 'inactive': { 'left': [['relativepath', 'modified']] },
   \ }
 

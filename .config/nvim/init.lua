@@ -2,6 +2,12 @@
 
 vim.loader.enable()
 
+vim.g.plugins = {
+  -- ALL the languages!
+  { 'neovim/nvim-lspconfig' },
+  { 'nvim-treesitter/nvim-treesitter', { ['do'] = ':TSUpdate'} },
+}
+
 vim.cmd([[
 set runtimepath^=~/.vim runtimepath+=~/.vim/after
 let &packpath = &runtimepath
@@ -155,4 +161,15 @@ try('oil', function ()
     },
   }
   vim.keymap.set('n', '-', ':Oil %:p:h<Enter>', { remap = false, silent = true })
+end)
+
+-- PLUGIN: lualine
+
+try('lualine', function ()
+  -- Relative path instead of just name.
+  local filename = { 'filename', path = 1 }
+  require'lualine'.setup {
+    sections = { lualine_c = { filename } },
+    inactive_sections = { lualine_c = { filename } },
+  }
 end)

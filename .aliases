@@ -99,7 +99,7 @@ alias cupcake='~/code/cupcake.py/.venv/bin/cupcake'
 alias yadm="${HOME}/.yadm.git/yadm"
 alias gpgl='gpg --list-secret-keys --keyid-format long --list-options show-unusable-subkeys --with-subkey-fingerprint'
 
-alias tmad='tmux attach-session -d'
+alias tmad='systemd-run --user --scope --quiet tmux new-session -A -D -s main'
 alias vgc='vim $(git conflicts)'
 alias psa='ps -H -u $(whoami)'
 alias findswp="find . -name '.*.sw?'"

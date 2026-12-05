@@ -1,0 +1,34 @@
+# See documentation in `.profile.jfreeman`.
+
+# Return early if shell is non-interactive, e.g. with scp or rsync.
+case $- in *i*) ;; *) return ;; esac
+
+set -o vi
+
+# Remove group write and other read/write permissions.
+# In .bashrc instead of .profile because GNOME starts the terminal with
+# `systemd --user`, which does not inherit its umask from the login shell.
+umask 026
+
+export EDITOR=nvim
+export GPG_TTY=$(tty)
+
+# Don't put duplicate lines or lines starting with space in the history.
+HISTCONTROL='ignoreboth'
+HISTSIZE='50000000'
+HISTFILESIZE='50000000'
+HISTIGNORE="&:[bf]g:exit:pwd:l"
+HISTFILE="${HOME}/.bash_history"
+# Append to the history file instead of overwriting it.
+shopt -s histappend
+
+. ~/.aliases
+. ~/.bash_prompt
+
+# Save each command to history immediately. Do not wait until the shell exits.
+case " ${PROMPT_COMMAND[*]} " in
+  *'history -a'*) ;;
+  *) PROMPT_COMMAND+=('history -a') ;;
+esac
+
+echo "sourced ${HOME}/.bashrc.jfreeman" >&2

@@ -1,0 +1,65 @@
+# There are two orthogonal dimensions for determining how Bash starts:
+#
+# 1. interactive vs non-interactive
+# 2. login vs non-login
+#
+# That means four possible combinations. In short, here is what they source:
+#
+# |           | interactive | non-interactive |
+# |-----------|-------------|-----------------|
+# | login     |  .profile   |    .profile     |
+# | non-login |  .bashrc    |    $BASH_ENV    |
+#
+# In other words, a login shell, interactive or not, sources `.profile`.
+# Non-login shells source `.bashrc` only when interactive.
+# Otherwise, they source the file named by `$BASH_ENV`.
+#
+# A shell is interactive if it is not given a script,
+# i.e. if it has to wait on input from a terminal connected to stdin.
+# `bash script.sh`, `bash <script.sh`, `./script.sh`, and `bash -c command`
+# all start non-interactive shells.
+#
+# Subshells created by `()` or `$()` are forks of their parent shells:
+# they source no configuration, but merely inherit it from their parent.
+#
+# ===
+#
+# The common shell for scripts is non-interactive, ignores aliases,
+# and does not inherit any functions.
+# They really only care about the environment.
+# That configuration must go in `.profile`.
+# Everything else is for interactive shells and should go in `.bashrc`:
+#
+# - aliases
+# - functions
+# - shell variables (e.g. `HISTSIZE`)
+# - environment variables for interactivity (e.g. `EDITOR`)
+#
+# If we want to modify the configuration of our current shell, but save that
+# modification for future shells, then we can put it in the appropriate
+# configuration file. If we want to apply it to our current shell by sourcing
+# that file, then its script must be idempotent.
+
+# ${variable+value} returns `value` if `variable` is set to anything.
+[ ${DO_NOT_EXPORT+x} ] && return
+export DO_NOT_EXPORT=
+
+source_if_exists() {
+  [ -f "$1" ] || return
+  . "$1"
+}
+
+prepend_path() {
+  [ -d "$1" ] || return
+  case ":${PATH}:" in
+    *":$1:"*) ;;
+    *) PATH="$1:${PATH}" ;;
+  esac
+}
+
+source_if_exists "${HOME}/.cargo/env"
+prepend_path "${HOME}/.bun/bin"
+prepend_path "${HOME}/.local/bin"
+
+# SSH starts Bash as an interactive login shell.
+[ -n "${BASH_VERSION}" ] && case $- in *i*) source_if_exists "${HOME}/.bashrc" ;; esac

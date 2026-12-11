@@ -231,7 +231,8 @@ set completeopt+=noinsert
 " On Linux, `unnamed` goes to `XA_PRIMARY`,
 " and `unnamedplus` goes to `XA_CLIPBOARD`.
 " `XA_PRIMARY` stores the mouse selection.
-" VMware Workstation syncs the Windows clipboard with XA_PRIMARY.
+" VMware Workstation should sync the Windows clipboard
+" with `XA_PRIMARY` and `XA_CLIPBOARD`.
 set clipboard+=unnamedplus
 
 " Do not overwrite the default register when changing text.

@@ -36,6 +36,7 @@ sudo apt install --yes "${packages[@]}"
 
 command -v bun >/dev/null || curl -fsSL https://bun.com/install | bash
 command -v uv >/dev/null || curl -fsSL https://astral.sh/uv/install.sh | sh
+command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
 
 uv python install
 uv tool install conan
